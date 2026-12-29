@@ -10,15 +10,27 @@ class Requetes {
   static Stream<Lignes> soireeOuverte() =>
       db.watch("SELECT * FROM nights WHERE status = 'open' LIMIT 1");
 
-  static Stream<Lignes> categories() =>
-      db.watch('SELECT * FROM categories ORDER BY sort_order, name');
-
-  static Stream<Lignes> boissons({bool toutes = false}) => db.watch(
-        'SELECT p.*, c.name AS category_name, c.sort_order AS cat_order '
-        'FROM products p LEFT JOIN categories c ON c.id = p.category_id '
-        '${toutes ? '' : 'WHERE p.active = 1 '}'
-        'ORDER BY c.sort_order, p.sort_order, p.name',
+  /// [plats] : null = toutes les catégories, false = boissons, true = plats.
+  static Stream<Lignes> categories({bool? plats}) => db.watch(
+        'SELECT * FROM categories '
+        '${plats == null ? '' : plats ? "WHERE kind = 'plat' " : "WHERE COALESCE(kind, 'boisson') <> 'plat' "}'
+        'ORDER BY sort_order, name',
       );
+
+  /// [plats] : null = tout le menu, false = boissons, true = plats.
+  static Stream<Lignes> boissons({bool toutes = false, bool? plats}) {
+    final filtres = <String>[
+      if (!toutes) 'p.active = 1',
+      if (plats == true) "c.kind = 'plat'",
+      if (plats == false) "COALESCE(c.kind, 'boisson') <> 'plat'",
+    ];
+    return db.watch(
+      'SELECT p.*, c.name AS category_name, c.sort_order AS cat_order '
+      'FROM products p LEFT JOIN categories c ON c.id = p.category_id '
+      '${filtres.isEmpty ? '' : 'WHERE ${filtres.join(' AND ')} '}'
+      'ORDER BY c.sort_order, p.sort_order, p.name',
+    );
+  }
 
   /// Une note avec le nom de sa table et de sa serveuse.
   static Stream<Lignes> note(String tabId) => db.watch(

@@ -233,6 +233,15 @@ class _Pied extends StatelessWidget {
             ]),
             const SizedBox(height: 12),
             if (etat == 'open')
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+                onPressed: () => Navigator.push(context, MaterialPageRoute(
+                    builder: (_) => Commande(membre: membre, tabId: tabId, nomTable: nomTable, plats: true))),
+                icon: const Icon(Icons.restaurant),
+                label: const Text('Ajouter des plats'),
+              ),
+            if (etat == 'open') const SizedBox(height: 10),
+            if (etat == 'open')
               Row(children: [
                 Expanded(
                   child: OutlinedButton.icon(

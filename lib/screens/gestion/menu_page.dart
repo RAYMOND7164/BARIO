@@ -192,10 +192,18 @@ class _Categories extends StatelessWidget {
   Future<void> _nouvelle(BuildContext context) async {
     final nom = await demanderTexte(context, 'Nouvelle catégorie', label: 'Nom', bouton: 'Créer');
     if (nom == null || nom.isEmpty || !context.mounted) return;
+    final plat = await showDialog<bool>(
+      context: context,
+      builder: (_) => SimpleDialog(title: const Text('Cette catégorie contient…'), children: [
+        SimpleDialogOption(onPressed: () => Navigator.pop(context, false), child: const Text('Des boissons')),
+        SimpleDialogOption(onPressed: () => Navigator.pop(context, true), child: const Text('Des plats')),
+      ]),
+    );
+    if (plat == null || !context.mounted) return;
     await tenter(context, () async {
       final ordre = await db.get('SELECT COALESCE(MAX(sort_order), 0) + 1 AS o FROM categories');
-      await db.execute('INSERT INTO categories (id, name, sort_order, created_at) VALUES (uuid(), ?, ?, ?)',
-          [nom, entier(ordre['o']), maintenantIso()]);
+      await db.execute('INSERT INTO categories (id, name, kind, sort_order, created_at) VALUES (uuid(), ?, ?, ?, ?)',
+          [nom, plat ? 'plat' : 'boisson', entier(ordre['o']), maintenantIso()]);
     });
   }
 

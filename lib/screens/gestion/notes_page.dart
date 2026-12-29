@@ -251,11 +251,24 @@ class NoteGestion extends StatelessWidget {
                       const SizedBox(height: 12),
                       Wrap(spacing: 12, runSpacing: 8, alignment: WrapAlignment.end, children: [
                         if (etat == 'open')
-                          OutlinedButton.icon(
-                            onPressed: () => Navigator.push(context, MaterialPageRoute(
-                                builder: (_) => Commande(membre: membre, tabId: tabId, nomTable: nomTable))),
-                            icon: const Icon(Icons.add),
-                            label: const Text('Ajouter des boissons'),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: () => Navigator.push(context, MaterialPageRoute(
+                                  builder: (_) => Commande(membre: membre, tabId: tabId, nomTable: nomTable, plats: true))),
+                              icon: const Icon(Icons.restaurant),
+                              label: const Text('Ajouter des plats'),
+                            ),
+                          ),
+                        if (etat == 'open')
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: () => Navigator.push(context, MaterialPageRoute(
+                                  builder: (_) => Commande(membre: membre, tabId: tabId, nomTable: nomTable))),
+                              icon: const Icon(Icons.add),
+                              label: const Text('Ajouter des boissons'),
+                            ),
                           ),
                         if (etat == 'open')
                           FilledButton.icon(

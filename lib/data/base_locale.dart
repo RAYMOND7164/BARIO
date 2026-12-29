@@ -51,6 +51,7 @@ const schemaLocal = Schema([
   Table('categories', [
     Column.text('club_id'),
     Column.text('name'),
+    Column.text('kind'), // 'boisson' ou 'plat'
     Column.integer('sort_order'),
     Column.text('created_at'),
   ]),

@@ -8,12 +8,15 @@ import '../../theme/bario_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/commun.dart';
 
-/// Le menu : on appuie sur + devant chaque boisson, puis « Enregistrer ».
+/// Le menu : on appuie sur + devant chaque boisson (ou plat), puis « Enregistrer ».
 class Commande extends StatefulWidget {
-  const Commande({super.key, required this.membre, required this.tabId, required this.nomTable});
+  const Commande({super.key, required this.membre, required this.tabId, required this.nomTable, this.plats = false});
   final Membre membre;
   final String tabId;
   final String nomTable;
+
+  /// false = on ajoute des boissons, true = on ajoute des plats.
+  final bool plats;
 
   @override
   State<Commande> createState() => _CommandeState();
@@ -25,6 +28,9 @@ class _CommandeState extends State<Commande> {
   String? _categorie; // null = toutes
   String _recherche = '';
   bool _envoi = false;
+
+  String get _un => widget.plats ? 'plat' : 'boisson';
+  String get _uns => widget.plats ? 'plats' : 'boissons';
 
   int get _nombre => _quantites.values.fold(0, (s, q) => s + q);
   int get _montant => _quantites.entries.fold(0, (s, e) => s + e.value * (_prix[e.key] ?? 0));
@@ -51,7 +57,7 @@ class _CommandeState extends State<Commande> {
     if (!mounted) return;
     setState(() => _envoi = false);
     if (ok) {
-      info(context, 'Ajouté : $nombre boisson${nombre > 1 ? 's' : ''}');
+      info(context, 'Ajouté : $nombre ${nombre > 1 ? _uns : _un}');
       Navigator.pop(context, true);
     }
   }
@@ -59,7 +65,7 @@ class _CommandeState extends State<Commande> {
   Future<bool> _quitter() async {
     if (_nombre == 0) return true;
     return confirmer(context, 'Abandonner ?',
-        'Les $_nombre boissons choisies ne seront pas enregistrées.', bouton: 'Abandonner', danger: true);
+        'Les $_nombre $_uns choisis ne seront pas enregistrés.', bouton: 'Abandonner', danger: true);
   }
 
   @override
@@ -76,16 +82,16 @@ class _CommandeState extends State<Commande> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: TextField(
-              decoration: const InputDecoration(
-                hintText: 'Rechercher une boisson',
-                prefixIcon: Icon(Icons.search),
+              decoration: InputDecoration(
+                hintText: widget.plats ? 'Rechercher un plat' : 'Rechercher une boisson',
+                prefixIcon: const Icon(Icons.search),
                 isDense: true,
               ),
               onChanged: (v) => setState(() => _recherche = v.trim().toLowerCase()),
             ),
           ),
           StreamBuilder<Lignes>(
-            stream: Requetes.categories(),
+            stream: Requetes.categories(plats: widget.plats),
             builder: (context, snap) {
               final cats = snap.data ?? const [];
               return SizedBox(
@@ -103,14 +109,14 @@ class _CommandeState extends State<Commande> {
           ),
           Expanded(
             child: StreamBuilder<Lignes>(
-              stream: Requetes.boissons(),
+              stream: Requetes.boissons(plats: widget.plats),
               builder: (context, snap) {
                 final toutes = snap.data ?? const [];
                 final liste = toutes.where((p) {
                   if (_recherche.isNotEmpty) return '${p['name']}'.toLowerCase().contains(_recherche);
                   return _categorie == null || p['category_id'] == _categorie;
                 }).toList();
-                if (snap.hasData && liste.isEmpty) return const Vide('Aucune boisson trouvée.');
+                if (snap.hasData && liste.isEmpty) return Vide(widget.plats ? 'Aucun plat trouvé.\nLe patron peut en ajouter dans Menu.' : 'Aucune boisson trouvée.');
                 String? derniere;
                 final enfants = <Widget>[];
                 for (final p in liste) {
@@ -134,7 +140,7 @@ class _CommandeState extends State<Commande> {
               icon: const Icon(Icons.check),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
               label: Text(_nombre == 0
-                  ? 'Choisissez des boissons'
+                  ? 'Choisissez des $_uns'
                   : 'Enregistrer · $_nombre · ${fcfa(_montant)}'),
             ),
           ),
